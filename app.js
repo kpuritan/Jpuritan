@@ -328,6 +328,18 @@ function loadLocalStorageOnly() {
     });
   }
 
+  // Ensure required ebook subcategories always exist
+  if (!state.categories.some(c => c.id === 'cat_ebook_manga')) {
+    state.categories.push({
+      id: 'cat_ebook_manga',
+      parentId: 'ebook',
+      nameJp: '漫画',
+      nameKr: '만화',
+      icon: 'fa-book-open-reader',
+      position: 3
+    });
+  }
+
   const defaultMenuIds = ['menu_1787468975888', 'sermon', 'catechism', 'theology', 'ebook', 'sw_seminary'];
   state.mainMenus.sort((a, b) => {
     const posA = a.position !== undefined ? a.position : defaultMenuIds.indexOf(a.id);
@@ -339,11 +351,11 @@ function loadLocalStorageOnly() {
 
 async function initApp() {
   // Clear any old session states and all older localStorage caches on version update
-  if (sessionStorage.getItem('wscal_version') !== 'v51') {
+  if (sessionStorage.getItem('wscal_version') !== 'v52') {
     sessionStorage.removeItem('wscal_user_menu');
     sessionStorage.removeItem('wscal_user_category');
     sessionStorage.removeItem('wscal_user_article');
-    sessionStorage.setItem('wscal_version', 'v51');
+    sessionStorage.setItem('wscal_version', 'v52');
     try {
       Object.keys(localStorage).forEach(key => {
         if (key.startsWith('wscal_')) {
@@ -907,7 +919,7 @@ function isTheologyCategory(catId) {
 
 function isEbookCategory(catId) {
   if (!catId) return false;
-  if (catId === 'ebook' || catId === 'cat_ebook_theology' || catId === 'cat_ebook_devotion' || catId === 'cat_1787673527469') return true;
+  if (catId === 'ebook' || catId === 'cat_ebook_theology' || catId === 'cat_ebook_devotion' || catId === 'cat_ebook_manga' || catId === 'cat_1787673527469') return true;
   let currentId = catId;
   while (currentId) {
     if (currentId === 'ebook') return true;
@@ -2185,8 +2197,10 @@ function renderArticlesList() {
         ` : '';
 
         const coverSrc = art.photoUrl || 'hero_bg.jpg';
-        const isFullBook = art.categoryId === 'cat_ebook_theology' || (art.categoryId !== 'cat_ebook_devotion' && !art.id.startsWith('art_tract_') && (art.id.startsWith('art_ebook_') || art.id.includes('baxter') || art.id.includes('alleine') || art.id.includes('mead') || art.id.includes('shepard') || art.id.includes('boston') || art.id.includes('bunyan') || art.id.includes('charnock') || art.id.includes('sibbes') || art.id.includes('dickinson') || art.id.includes('ames') || art.id.includes('chronology') || (art.title && (art.title.includes('呼びかけ') || art.title.includes('警鐘') || art.title.includes('牧者像') || art.title.includes('類似') || art.title.includes('ほぼ') || art.title.includes('健全な信仰者') || art.title.includes('四重の状態') || art.title.includes('十人の乙女') || art.title.includes('罪人の頭') || art.title.includes('バニヤン') || art.title.includes('新生論') || art.title.includes('チャーノック') || art.title.includes('狭い門') || art.title.includes('傷ついた葦') || art.title.includes('シブス') || art.title.includes('救いに至る信仰') || art.title.includes('真正な悔い改め') || art.title.includes('ディッキンソン') || art.title.includes('改革主義') || art.title.includes('救済論') || art.title.includes('救いの基本教理') || art.title.includes('神論') || art.title.includes('神の存在と属性') || art.title.includes('エイムズ') || art.title.includes('教理の核心') || art.title.includes('年代記')))));
-        const badgeTag = isFullBook ? '無料配布' : '小冊子';
+        const isManga = art.categoryId === 'cat_ebook_manga';
+        const isFullBook = art.categoryId === 'cat_ebook_theology' || (!isManga && art.categoryId !== 'cat_ebook_devotion' && !art.id.startsWith('art_tract_') && (art.id.startsWith('art_ebook_') || art.id.includes('baxter') || art.id.includes('alleine') || art.id.includes('mead') || art.id.includes('shepard') || art.id.includes('boston') || art.id.includes('bunyan') || art.id.includes('charnock') || art.id.includes('sibbes') || art.id.includes('dickinson') || art.id.includes('ames') || art.id.includes('chronology') || (art.title && (art.title.includes('呼びかけ') || art.title.includes('警鐘') || art.title.includes('牧者像') || art.title.includes('類似') || art.title.includes('ほぼ') || art.title.includes('健全な信仰者') || art.title.includes('四重の状態') || art.title.includes('十人の乙女') || art.title.includes('罪人の頭') || art.title.includes('バニヤン') || art.title.includes('新生論') || art.title.includes('チャーノック') || art.title.includes('狭い門') || art.title.includes('傷ついた葦') || art.title.includes('シブス') || art.title.includes('救いに至る信仰') || art.title.includes('真正な悔い改め') || art.title.includes('ディッキンソン') || art.title.includes('改革主義') || art.title.includes('救済論') || art.title.includes('救いの基本教理') || art.title.includes('神論') || art.title.includes('神の存在と属性') || art.title.includes('エイムズ') || art.title.includes('教理の核心') || art.title.includes('年代記')))));
+        const badgeTag = isManga ? '漫画' : (isFullBook ? '無料配布' : '小冊子');
+        const seriesTag = isManga ? 'PHB クラシック漫画' : (isFullBook ? 'PHB クラシック' : 'PHB 小冊子');
 
         card.innerHTML = `
           <div class="ebook-showcase-container">
@@ -2200,7 +2214,7 @@ function renderArticlesList() {
             ${adminToolbar}
           </div>
           <div class="ebook-info-box">
-            <div class="ebook-series-tag">${isFullBook ? 'PHB クラシック' : 'PHB 小冊子'}</div>
+            <div class="ebook-series-tag">${seriesTag}</div>
             <h3 class="ebook-title" title="${art.title}">${art.title}</h3>
             <div class="ebook-author"><i class="fa-regular fa-user" style="margin-right: 4px;"></i> ${art.author}</div>
             <div class="ebook-footer-row">
@@ -2720,8 +2734,9 @@ function viewArticleDetail(articleId, pushHistory = true) {
         iframe.srcdoc = article.content;
         contentArea.appendChild(iframe);
       } else if ((isEbookCategory(article.categoryId) || state.currentMenu === 'ebook') && article.photoUrl && !article.content.includes('<img')) {
-        const isFullBook = article.categoryId === 'cat_ebook_theology' || (article.categoryId !== 'cat_ebook_devotion' && !article.id.startsWith('art_tract_') && (article.id.startsWith('art_ebook_') || article.id.includes('baxter') || article.id.includes('alleine') || article.id.includes('mead') || article.id.includes('shepard') || article.id.includes('boston') || article.id.includes('bunyan') || article.id.includes('charnock') || article.id.includes('sibbes') || article.id.includes('dickinson') || article.id.includes('ames') || article.id.includes('chronology')));
-        const bookSeriesLabel = isFullBook ? 'PHB クラシック (改革派神学・電子書籍)' : 'PHB 小冊子';
+        const isManga = article.categoryId === 'cat_ebook_manga';
+        const isFullBook = article.categoryId === 'cat_ebook_theology' || (!isManga && article.categoryId !== 'cat_ebook_devotion' && !article.id.startsWith('art_tract_') && (article.id.startsWith('art_ebook_') || article.id.includes('baxter') || article.id.includes('alleine') || article.id.includes('mead') || article.id.includes('shepard') || article.id.includes('boston') || article.id.includes('bunyan') || article.id.includes('charnock') || article.id.includes('sibbes') || article.id.includes('dickinson') || article.id.includes('ames') || article.id.includes('chronology')));
+        const bookSeriesLabel = isManga ? 'PHB クラシック漫画 (清教徒改革主義古典漫画選)' : (isFullBook ? 'PHB クラシック (改革派神学・電子書籍)' : 'PHB 小冊子');
         const textBody = document.createElement('div');
         textBody.className = 'article-body-html';
         textBody.innerHTML = `
